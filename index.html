@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Atelier Medieval — Live Sales Dashboard</title>
+  <script src="https://jsdelivr.net"></script>
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --card: #181b24;
+      --border: #2a2f3d;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #d4af37;
+      --accent-soft: rgba(212, 175, 55, 0.15);
+      --green: #10b981;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 20px; line-height: 1.5; }
+    .container { max-width: 1280px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 16px; background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px 24px; margin-bottom: 20px;
+    }
+    .brand h1 { font-size: 1.5rem; color: var(--accent); letter-spacing: 0.5px; }
+    .brand p { color: var(--muted); font-size: 0.9rem; }
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(16, 185, 129, 0.12); color: var(--green);
+      border: 1px solid rgba(16, 185, 129, 0.3); padding: 6px 14px;
+      border-radius: 999px; font-size: 0.85rem; font-weight: 600;
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+    .filters {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px; margin-bottom: 20px;
+    }
+    .filter-group label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
+    select, button {
+      width: 100%; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      font-size: 0.9rem; cursor: pointer;
+    }
+    button.btn-reset { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+    button.btn-reset:hover { background: var(--accent); color: #0f1117; }
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px; margin-bottom: 20px;
+    }
+    .kpi-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 18px 20px;
+    }
+    .kpi-card span { font-size: 0.85rem; color: var(--muted); }
+    .kpi-card h2 { font-size: 1.65rem; margin-top: 6px; color: var(--text); }
+    .kpi-card.highlight h2 { color: var(--accent); }
+    .charts-grid {
+      display: grid; grid-template-columns: repeat(12, 1fr);
+      gap: 16px; margin-bottom: 20px;
+    }
+    .chart-box {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px;
+    }
+    .chart-box h3 { font-size: 1rem; margin-bottom: 14px; color: var(--text); }
+    .col-7 { grid-column: span 7; }
+    .col-5 { grid-column: span 5; }
+    .col-12 { grid-column: span 12; }
+    .canvas-wrap { position: relative; height: 280px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 12px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+    .text-right { text-align: right; }
+    @media (max-width: 900px) {
+      .col-7, .col-5 { grid-column: span 12; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>⚔️ ATELIER MEDIEVAL</h1>
+        <p>Dashboard Monitoring Penjualan Live — Terhubung ke Google Sheets</p>
+      </div>
+      <div>
+        <div class="status-badge"><span class="dot"></span> <span id="syncStatus">LIVE • Memuat Data...</span></div>
+      </div>
+    </header>
+
+    <div class="filters">
+      <div class="filter-group">
+        <label for="filterKategori">Filter Kategori Produk</label>
+        <select id="filterKategori">
+          <option value="ALL">Semua Kategori (7 Kategori)</option>
+          <option value="Cloak & Cape">Cloak & Cape</option>
+          <option value="Tops">Tops</option>
+          <option value="Bottoms">Bottoms</option>
+          <option value="Dresses & Robes">Dresses & Robes</option>
+          <option value="Accessories">Accessories</option>
+          <option value="Footwear">Footwear</option>
+          <option value="Armor & Costume">Armor & Costume</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="filterChannel">Filter Sales Channel</label>
+        <select id="filterChannel">
+          <option value="ALL">Semua Sales Channel</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label for="filterBulan">Filter Bulan</label>
+        <select id="filterBulan">
+          <option value="ALL">Semua Periode</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>&nbsp;</label>
+        <button class="btn-reset" onclick="resetFilter()">Reset Filter</button>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card highlight">
+        <span>Total Omzet</span>
+        <h2 id="kpiOmzet">Rp0</h2>
+      </div>
+      <div class="kpi-card">
+        <span>Total Transaksi</span>
+        <h2 id="kpiTransaksi">0</h2>
+      </div>
+      <div class="kpi-card">
+        <span>Total Item Terjual</span>
+        <h2 id="kpiQty">0</h2>
+      </div>
+      <div class="kpi-card">
+        <span>Rata-rata Nilai Order</span>
+        <h2 id="kpiAov">Rp0</h2>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="chart-box col-7">
+        <h3>Omzet per Kategori Produk</h3>
+        <div class="canvas-wrap"><canvas id="chartKategori"></canvas></div>
+      </div>
+      <div class="chart-box col-5">
+        <h3>Kontribusi Sales Channel</h3>
+        <div class="canvas-wrap"><canvas id="chartChannel"></canvas></div>
+      </div>
+      <div class="chart-box col-12">
+        <h3>Tren Penjualan Bulanan</h3>
+        <div class="canvas-wrap"><canvas id="chartTren"></canvas></div>
+      </div>
+    </div>
+
+    <div class="chart-box">
+      <h3>Top 10 Produk Terlaris (Berdasarkan Omzet)</h3>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Peringkat</th>
+              <th>Nama Produk</th>
+              <th>Kategori</th>
+              <th class="text-right">Qty Terjual</th>
+              <th class="text-right">Total Omzet</th>
+            </tr>
+          </thead>
+          <tbody id="tabelProduk"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // TEMPELKAN LINK CSV GOOGLE SHEETS ANDA DI DALAM TANDA KUTIP DI BAWAH INI:
+    const GOOGLE_SHEET_CSV_URL = https://docs.google.com/spreadsheets/d/e/2PACX-1vSyURWH2C7P5YeutSZRAVgVQsQY-HUMMNAgdmfWV2QoUYA01BY-RprZdupqME78_y8pPIVyt5cRQmeC/pub?gid=0&single=true&output=csv;
+
+    const FALLBACK_DATA = [
+      { Tanggal: "01/11/2026", No_Invoice: "INV-001", Nama_Produk: "Elven Hooded Cloak", Kategori: "Cloak & Cape", Qty: 1, Harga_Satuan: 350000, Total_Omzet: 350000, Sales_Channel: "Shopee" },
+      { Tanggal: "01/11/2026", No_Invoice: "INV-002", Nama_Produk: "Medieval Linen Tunic", Kategori: "Tops", Qty: 2, Harga_Satuan: 180000, Total_Omzet: 360000, Sales_Channel: "Tokopedia" },
+      { Tanggal: "02/11/2026", No_Invoice: "INV-003", Nama_Produk: "Ranger Cargo Trousers", Kategori: "Bottoms", Qty: 1, Harga_Satuan: 240000, Total_Omzet: 240000, Sales_Channel: "Instagram" },
+      { Tanggal: "03/11/2026", No_Invoice: "INV-004", Nama_Produk: "Velvet Sorceress Robe", Kategori: "Dresses & Robes", Qty: 1, Harga_Satuan: 520000, Total_Omzet: 520000, Sales_Channel: "Shopee" },
+      { Tanggal: "03/11/2026", No_Invoice: "INV-005", Nama_Produk: "Engraved Leather Bracers", Kategori: "Accessories", Qty: 2, Harga_Satuan: 125000, Total_Omzet: 250000, Sales_Channel: "TikTok Shop" },
+      { Tanggal: "04/11/2026", No_Invoice: "INV-006", Nama_Produk: "Lace-Up Knight Boots", Kategori: "Footwear", Qty: 1, Harga_Satuan: 480000, Total_Omzet: 480000, Sales_Channel: "Tokopedia" },
+      { Tanggal: "05/11/2026", No_Invoice: "INV-007", Nama_Produk: "Steel Pauldron Set", Kategori: "Armor & Costume", Qty: 1, Harga_Satuan: 850000, Total_Omzet: 850000, Sales_Channel: "Website" },
+      { Tanggal: "11/11/2026", No_Invoice: "INV-014", Nama_Produk: "Full Samurais Cosplay Set", Kategori: "Armor & Costume", Qty: 1, Harga_Satuan: 1250000, Total_Omzet: 1250000, Sales_Channel: "Website" },
+      { Tanggal: "09/12/2026", No_Invoice: "INV-022", Nama_Produk: "Mystic Druid Robe", Kategori: "Dresses & Robes", Qty: 1, Harga_Satuan: 550000, Total_Omzet: 550000, Sales_Channel: "Website" },
+      { Tanggal: "12/01/2027", No_Invoice: "INV-023", Nama_Produk: "Leather Chest Armor", Kategori: "Armor & Costume", Qty: 1, Harga_Satuan: 790000, Total_Omzet: 790000, Sales_Channel: "Instagram" }
+    ];
+
+    let rawData = [];
+    let chartKat, chartChan, chartTren;
+
+    const formatRp = (num) => "Rp" + Math.round(num).toLocaleString("id-ID");
+
+    function parseNumber(val) {
+      if (typeof val === "number") return val;
+      if (!val) return 0;
+      const cleaned = String(val).replace(/[^0-9,-]/g, "").replace(",", ".");
+      return parseFloat(cleaned) || 0;
+    }
+
+    function getMonthLabel(dateStr) {
+      if (!dateStr) return "Lainnya";
+      const parts = dateStr.trim().split(/[\/\-]/);
+      const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+      if (parts.length === 3) {
+        if (parts[0].length === 4) {
+          return `${parts[0]}-${months[parseInt(parts[1], 10) - 1] || parts[1]}`;
+        }
+        return `${parts[2]}-${months[parseInt(parts[1], 10) - 1] || parts[1]}`;
+      }
+      return dateStr;
