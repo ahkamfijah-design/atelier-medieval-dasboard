@@ -4,8 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Atelier Medieval — Live Sales Dashboard</title>
-  <script src="https://jsdelivr.net"></script>
-  <script src="https://jsdelivr.net"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
   <style>
     :root {
       --bg: #0f1117;
@@ -243,131 +243,156 @@
 
       document.getElementById("kpiOmzet").textContent = formatRp(totalOmzet);
       document.getElementById("kpiTransaksi").textContent = totalTransaksi.toLocaleString("id-ID");
-document.getElementById("kpiQty").textContent = totalQty.toLocaleString("id-ID");
-document.getElementById("kpiAov").textContent = formatRp(aov);
-const katList = ["Cloak & Cape", "Tops", "Bottoms", "Dresses & Robes", "Accessories", "Footwear", "Armor & Costume"];
-const katValues = katList.map(k => filtered.filter(r => r.Kategori === k).reduce((s, r) => s + r.Total_Omzet, 0));
-const chanMap = {};
-filtered.forEach(r => { chanMap[r.Sales_Channel] = (chanMap[r.Sales_Channel] || 0) + r.Total_Omzet; });
-const trenMap = {};
-filtered.forEach(r => { trenMap[r.Bulan] = (trenMap[r.Bulan] || 0) + r.Total_Omzet; });
-renderCharts(katList, katValues, Object.keys(chanMap), Object.values(chanMap), Object.keys(trenMap), Object.values(trenMap));
-renderTable(filtered);
-}
-function renderCharts(katLabels, katData, chanLabels, chanData, trenLabels, trenData) {
-Chart.defaults.color = "#94a3b8";
-Chart.defaults.borderColor = "#2a2f3d";
-if (chartKat) chartKat.destroy();
-chartKat = new Chart(document.getElementById("chartKategori"), {
-type: "bar",
-data: {
-labels: katLabels,
-datasets: [{
-label: "Total Omzet (Rp)",
-data: katData,
-backgroundColor: "#d4af37",
-borderRadius: 6
-}]
-},
-options: {
-indexAxis: "y",
-responsive: true,
-maintainAspectRatio: false,
-plugins: { legend: { display: false } }
-}
-});
-if (chartChan) chartChan.destroy();
-chartChan = new Chart(document.getElementById("chartChannel"), {
-type: "doughnut",
-data: {
-labels: chanLabels,
-datasets: [{
-data: chanData,
-backgroundColor: ["#d4af37", "#3b82f6", "#10b981", "#f43f5e", "#a855f7", "#f97316"],
-borderWidth: 0
-}]
-},
-options: { responsive: true, maintainAspectRatio: false }
-});
-if (chartTren) chartTren.destroy();
-chartTren = new Chart(document.getElementById("chartTren"), {
-type: "line",
-data: {
-labels: trenLabels,
-datasets: [{
-label: "Omzet Bulanan (Rp)",
-data: trenData,
-borderColor: "#d4af37",
-backgroundColor: "rgba(212, 175, 55, 0.15)",
-fill: true,
-tension: 0.3,
-pointRadius: 5
-}]
-},
-options: { responsive: true, maintainAspectRatio: false }
-});
-}
-function renderTable(data) {
-const prodMap = {};
-data.forEach(r => {
-if (!prodMap[r.Nama_Produk]) {
-prodMap[r.Nama_Produk] = { nama: r.Nama_Produk, kategori: r.Kategori, qty: 0, omzet: 0 };
-}
-prodMap[r.Nama_Produk].qty += r.Qty;
-prodMap[r.Nama_Produk].omzet += r.Total_Omzet;
-});
-const sorted = Object.values(prodMap).sort((a, b) => b.omzet - a.omzet).slice(0, 10);
-const tbody = document.getElementById("tabelProduk");
-tbody.innerHTML = sorted.map((p, idx) => `
-#${idx + 1}
-${p.nama}${p.kategori}${p.qty}${formatRp(p.omzet)}`).join("");
-}
-function resetFilter() {
-document.getElementById("filterKategori").value = "ALL";
-document.getElementById("filterChannel").value = "ALL";
-document.getElementById("filterBulan").value = "ALL";
-updateDashboard();
-}
-function normalizeRows(rows) {
-return rows
-.filter(r => r.No_Invoice || r.Nama_Produk)
-.map(r => {
-const qty = parseRupiah(r.Qty);
-const harga = parseRupiah(r.Harga_Satuan);
-const omzet = parseRupiah(r.Total_Omzet) || (qty * harga);
-return {
-Tanggal: (r.Tanggal || "").trim(),
-Bulan: getMonthLabel(r.Tanggal),
-No_Invoice: (r.No_Invoice || "").trim(),
-Nama_Produk: (r.Nama_Produk || "").trim(),
-Kategori: (r.Kategori || "").trim(),
-Qty: qty,
-Harga_Satuan: harga,
-Total_Omzet: omzet,
-Sales_Channel: (r.Sales_Channel || "Lainnya").trim()
-};
-});
-}
-function fetchSheetData() {
-const urlNoCache = GOOGLE_SHEET_CSV_URL + "&t=" + Date.now();
-Papa.parse(urlNoCache, {
-download: true,
-header: true,
-skipEmptyLines: true,
-complete: function(results) {
-rawData = normalizeRows(results.data);
-const now = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-document.getElementById("syncStatus").textContent = LIVE • Diperbarui ${now};
-populateFilterOptions(rawData);
-updateDashboard();
-},
-error: function() {
-document.getElementById("syncStatus").textContent = "Gagal memuat CSV • Cek izin publikasi";
-}
-});
-}
-document.getElementById("filterKategori").addEventListener("change", updateDashboard);
-document.getElementById("filterChannel").addEventListener("change", updateDashboard);
-document.getElementById("filterBulan").addEventListener("change", updateDashboard);
-fetchSheetData();
-setInterval(fetchSheetData, 30000);
+      document.getElementById("kpiQty").textContent = totalQty.toLocaleString("id-ID");
+      document.getElementById("kpiAov").textContent = formatRp(aov);
+
+      const katList = ["Cloak & Cape", "Tops", "Bottoms", "Dresses & Robes", "Accessories", "Footwear", "Armor & Costume"];
+      const katValues = katList.map(k => filtered.filter(r => r.Kategori === k).reduce((s, r) => s + r.Total_Omzet, 0));
+
+      const chanMap = {};
+      filtered.forEach(r => { chanMap[r.Sales_Channel] = (chanMap[r.Sales_Channel] || 0) + r.Total_Omzet; });
+
+      const trenMap = {};
+      filtered.forEach(r => { trenMap[r.Bulan] = (trenMap[r.Bulan] || 0) + r.Total_Omzet; });
+
+      renderCharts(katList, katValues, Object.keys(chanMap), Object.values(chanMap), Object.keys(trenMap), Object.values(trenMap));
+      renderTable(filtered);
+    }
+
+    function renderCharts(katLabels, katData, chanLabels, chanData, trenLabels, trenData) {
+      Chart.defaults.color = "#94a3b8";
+      Chart.defaults.borderColor = "#2a2f3d";
+
+      if (chartKat) chartKat.destroy();
+      chartKat = new Chart(document.getElementById("chartKategori"), {
+        type: "bar",
+        data: {
+          labels: katLabels,
+          datasets: [{
+            label: "Total Omzet (Rp)",
+            data: katData,
+            backgroundColor: "#d4af37",
+            borderRadius: 6
+          }]
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      if (chartChan) chartChan.destroy();
+      chartChan = new Chart(document.getElementById("chartChannel"), {
+        type: "doughnut",
+        data: {
+          labels: chanLabels,
+          datasets: [{
+            data: chanData,
+            backgroundColor: ["#d4af37", "#3b82f6", "#10b981", "#f43f5e", "#a855f7", "#f97316"],
+            borderWidth: 0
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      if (chartTren) chartTren.destroy();
+      chartTren = new Chart(document.getElementById("chartTren"), {
+        type: "line",
+        data: {
+          labels: trenLabels,
+          datasets: [{
+            label: "Omzet Bulanan (Rp)",
+            data: trenData,
+            borderColor: "#d4af37",
+            backgroundColor: "rgba(212, 175, 55, 0.15)",
+            fill: true,
+            tension: 0.3,
+            pointRadius: 5
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+    }
+
+    function renderTable(data) {
+      const prodMap = {};
+      data.forEach(r => {
+        if (!prodMap[r.Nama_Produk]) {
+          prodMap[r.Nama_Produk] = { nama: r.Nama_Produk, kategori: r.Kategori, qty: 0, omzet: 0 };
+        }
+        prodMap[r.Nama_Produk].qty += r.Qty;
+        prodMap[r.Nama_Produk].omzet += r.Total_Omzet;
+      });
+
+      const sorted = Object.values(prodMap).sort((a, b) => b.omzet - a.omzet).slice(0, 10);
+      const tbody = document.getElementById("tabelProduk");
+
+      tbody.innerHTML = sorted.map((p, idx) => `
+        <tr>
+          <td>#${idx + 1}</td>
+          <td><strong>${p.nama}</strong></td>
+          <td>${p.kategori}</td>
+          <td class="text-right">${p.qty}</td>
+          <td class="text-right" style="color: var(--accent); font-weight: 600;">${formatRp(p.omzet)}</td>
+        </tr>
+      `).join("");
+    }
+
+    function resetFilter() {
+      document.getElementById("filterKategori").value = "ALL";
+      document.getElementById("filterChannel").value = "ALL";
+      document.getElementById("filterBulan").value = "ALL";
+      updateDashboard();
+    }
+
+    function normalizeRows(rows) {
+      return rows
+        .filter(r => r.No_Invoice || r.Nama_Produk)
+        .map(r => {
+          const qty = parseRupiah(r.Qty);
+          const harga = parseRupiah(r.Harga_Satuan);
+          const omzet = parseRupiah(r.Total_Omzet) || (qty * harga);
+          return {
+            Tanggal: (r.Tanggal || "").trim(),
+            Bulan: getMonthLabel(r.Tanggal),
+            No_Invoice: (r.No_Invoice || "").trim(),
+            Nama_Produk: (r.Nama_Produk || "").trim(),
+            Kategori: (r.Kategori || "").trim(),
+            Qty: qty,
+            Harga_Satuan: harga,
+            Total_Omzet: omzet,
+            Sales_Channel: (r.Sales_Channel || "Lainnya").trim()
+          };
+        });
+    }
+
+    function fetchSheetData() {
+      const urlNoCache = GOOGLE_SHEET_CSV_URL + "&t=" + Date.now();
+      Papa.parse(urlNoCache, {
+        download: true,
+        header: true,
+        skipEmptyLines: true,
+        complete: function(results) {
+          rawData = normalizeRows(results.data);
+          const now = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+          document.getElementById("syncStatus").textContent = `LIVE • Diperbarui ${now}`;
+          populateFilterOptions(rawData);
+          updateDashboard();
+        },
+        error: function() {
+          document.getElementById("syncStatus").textContent = "Gagal memuat CSV • Cek izin publikasi";
+        }
+      });
+    }
+
+    document.getElementById("filterKategori").addEventListener("change", updateDashboard);
+    document.getElementById("filterChannel").addEventListener("change", updateDashboard);
+    document.getElementById("filterBulan").addEventListener("change", updateDashboard);
+
+    fetchSheetData();
+    setInterval(fetchSheetData, 30000);
+  </script>
+</body>
+</html>
