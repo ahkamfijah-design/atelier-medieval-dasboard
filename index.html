@@ -179,32 +179,18 @@
   </div>
 
   <script>
-    // TEMPELKAN LINK CSV GOOGLE SHEETS ANDA DI DALAM TANDA KUTIP DI BAWAH INI:
-    const GOOGLE_SHEET_CSV_URL = https://docs.google.com/spreadsheets/d/e/2PACX-1vSyURWH2C7P5YeutSZRAVgVQsQY-HUMMNAgdmfWV2QoUYA01BY-RprZdupqME78_y8pPIVyt5cRQmeC/pub?gid=0&single=true&output=csv;
-
-    const FALLBACK_DATA = [
-      { Tanggal: "01/11/2026", No_Invoice: "INV-001", Nama_Produk: "Elven Hooded Cloak", Kategori: "Cloak & Cape", Qty: 1, Harga_Satuan: 350000, Total_Omzet: 350000, Sales_Channel: "Shopee" },
-      { Tanggal: "01/11/2026", No_Invoice: "INV-002", Nama_Produk: "Medieval Linen Tunic", Kategori: "Tops", Qty: 2, Harga_Satuan: 180000, Total_Omzet: 360000, Sales_Channel: "Tokopedia" },
-      { Tanggal: "02/11/2026", No_Invoice: "INV-003", Nama_Produk: "Ranger Cargo Trousers", Kategori: "Bottoms", Qty: 1, Harga_Satuan: 240000, Total_Omzet: 240000, Sales_Channel: "Instagram" },
-      { Tanggal: "03/11/2026", No_Invoice: "INV-004", Nama_Produk: "Velvet Sorceress Robe", Kategori: "Dresses & Robes", Qty: 1, Harga_Satuan: 520000, Total_Omzet: 520000, Sales_Channel: "Shopee" },
-      { Tanggal: "03/11/2026", No_Invoice: "INV-005", Nama_Produk: "Engraved Leather Bracers", Kategori: "Accessories", Qty: 2, Harga_Satuan: 125000, Total_Omzet: 250000, Sales_Channel: "TikTok Shop" },
-      { Tanggal: "04/11/2026", No_Invoice: "INV-006", Nama_Produk: "Lace-Up Knight Boots", Kategori: "Footwear", Qty: 1, Harga_Satuan: 480000, Total_Omzet: 480000, Sales_Channel: "Tokopedia" },
-      { Tanggal: "05/11/2026", No_Invoice: "INV-007", Nama_Produk: "Steel Pauldron Set", Kategori: "Armor & Costume", Qty: 1, Harga_Satuan: 850000, Total_Omzet: 850000, Sales_Channel: "Website" },
-      { Tanggal: "11/11/2026", No_Invoice: "INV-014", Nama_Produk: "Full Samurais Cosplay Set", Kategori: "Armor & Costume", Qty: 1, Harga_Satuan: 1250000, Total_Omzet: 1250000, Sales_Channel: "Website" },
-      { Tanggal: "09/12/2026", No_Invoice: "INV-022", Nama_Produk: "Mystic Druid Robe", Kategori: "Dresses & Robes", Qty: 1, Harga_Satuan: 550000, Total_Omzet: 550000, Sales_Channel: "Website" },
-      { Tanggal: "12/01/2027", No_Invoice: "INV-023", Nama_Produk: "Leather Chest Armor", Kategori: "Armor & Costume", Qty: 1, Harga_Satuan: 790000, Total_Omzet: 790000, Sales_Channel: "Instagram" }
-    ];
+    const GOOGLE_SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSyURWH2C7P5YeutSZRAVgVQsQY-HUMMNAgdmfWV2QoUYA01BY-RprZdupqME78_y8pPIVyt5cRQmeC/pub?gid=0&single=true&output=csv";
 
     let rawData = [];
     let chartKat, chartChan, chartTren;
 
     const formatRp = (num) => "Rp" + Math.round(num).toLocaleString("id-ID");
 
-    function parseNumber(val) {
+    function parseRupiah(val) {
       if (typeof val === "number") return val;
       if (!val) return 0;
-      const cleaned = String(val).replace(/[^0-9,-]/g, "").replace(",", ".");
-      return parseFloat(cleaned) || 0;
+      const digitsOnly = String(val).replace(/[^0-9-]/g, "");
+      return parseInt(digitsOnly, 10) || 0;
     }
 
     function getMonthLabel(dateStr) {
@@ -218,3 +204,170 @@
         return `${parts[2]}-${months[parseInt(parts[1], 10) - 1] || parts[1]}`;
       }
       return dateStr;
+    }
+
+    function populateFilterOptions(data) {
+      const channelSelect = document.getElementById("filterChannel");
+      const bulanSelect = document.getElementById("filterBulan");
+      const currentChan = channelSelect.value;
+      const currentBulan = bulanSelect.value;
+
+      const channels = [...new Set(data.map(d => d.Sales_Channel).filter(Boolean))];
+      const bulans = [...new Set(data.map(d => d.Bulan).filter(Boolean))];
+
+      channelSelect.innerHTML = `<option value="ALL">Semua Sales Channel</option>` +
+        channels.map(c => `<option value="${c}">${c}</option>`).join("");
+      bulanSelect.innerHTML = `<option value="ALL">Semua Periode</option>` +
+        bulans.map(b => `<option value="${b}">${b}</option>`).join("");
+
+      if (channels.includes(currentChan)) channelSelect.value = currentChan;
+      if (bulans.includes(currentBulan)) bulanSelect.value = currentBulan;
+    }
+
+    function updateDashboard() {
+      const katFilter = document.getElementById("filterKategori").value;
+      const chanFilter = document.getElementById("filterChannel").value;
+      const bulanFilter = document.getElementById("filterBulan").value;
+
+      const filtered = rawData.filter(row => {
+        const matchKat = katFilter === "ALL" || row.Kategori === katFilter;
+        const matchChan = chanFilter === "ALL" || row.Sales_Channel === chanFilter;
+        const matchBulan = bulanFilter === "ALL" || row.Bulan === bulanFilter;
+        return matchKat && matchChan && matchBulan;
+      });
+
+      const totalOmzet = filtered.reduce((sum, r) => sum + r.Total_Omzet, 0);
+      const totalTransaksi = filtered.length;
+      const totalQty = filtered.reduce((sum, r) => sum + r.Qty, 0);
+      const aov = totalTransaksi > 0 ? totalOmzet / totalTransaksi : 0;
+
+      document.getElementById("kpiOmzet").textContent = formatRp(totalOmzet);
+      document.getElementById("kpiTransaksi").textContent = totalTransaksi.toLocaleString("id-ID");
+document.getElementById("kpiQty").textContent = totalQty.toLocaleString("id-ID");
+document.getElementById("kpiAov").textContent = formatRp(aov);
+const katList = ["Cloak & Cape", "Tops", "Bottoms", "Dresses & Robes", "Accessories", "Footwear", "Armor & Costume"];
+const katValues = katList.map(k => filtered.filter(r => r.Kategori === k).reduce((s, r) => s + r.Total_Omzet, 0));
+const chanMap = {};
+filtered.forEach(r => { chanMap[r.Sales_Channel] = (chanMap[r.Sales_Channel] || 0) + r.Total_Omzet; });
+const trenMap = {};
+filtered.forEach(r => { trenMap[r.Bulan] = (trenMap[r.Bulan] || 0) + r.Total_Omzet; });
+renderCharts(katList, katValues, Object.keys(chanMap), Object.values(chanMap), Object.keys(trenMap), Object.values(trenMap));
+renderTable(filtered);
+}
+function renderCharts(katLabels, katData, chanLabels, chanData, trenLabels, trenData) {
+Chart.defaults.color = "#94a3b8";
+Chart.defaults.borderColor = "#2a2f3d";
+if (chartKat) chartKat.destroy();
+chartKat = new Chart(document.getElementById("chartKategori"), {
+type: "bar",
+data: {
+labels: katLabels,
+datasets: [{
+label: "Total Omzet (Rp)",
+data: katData,
+backgroundColor: "#d4af37",
+borderRadius: 6
+}]
+},
+options: {
+indexAxis: "y",
+responsive: true,
+maintainAspectRatio: false,
+plugins: { legend: { display: false } }
+}
+});
+if (chartChan) chartChan.destroy();
+chartChan = new Chart(document.getElementById("chartChannel"), {
+type: "doughnut",
+data: {
+labels: chanLabels,
+datasets: [{
+data: chanData,
+backgroundColor: ["#d4af37", "#3b82f6", "#10b981", "#f43f5e", "#a855f7", "#f97316"],
+borderWidth: 0
+}]
+},
+options: { responsive: true, maintainAspectRatio: false }
+});
+if (chartTren) chartTren.destroy();
+chartTren = new Chart(document.getElementById("chartTren"), {
+type: "line",
+data: {
+labels: trenLabels,
+datasets: [{
+label: "Omzet Bulanan (Rp)",
+data: trenData,
+borderColor: "#d4af37",
+backgroundColor: "rgba(212, 175, 55, 0.15)",
+fill: true,
+tension: 0.3,
+pointRadius: 5
+}]
+},
+options: { responsive: true, maintainAspectRatio: false }
+});
+}
+function renderTable(data) {
+const prodMap = {};
+data.forEach(r => {
+if (!prodMap[r.Nama_Produk]) {
+prodMap[r.Nama_Produk] = { nama: r.Nama_Produk, kategori: r.Kategori, qty: 0, omzet: 0 };
+}
+prodMap[r.Nama_Produk].qty += r.Qty;
+prodMap[r.Nama_Produk].omzet += r.Total_Omzet;
+});
+const sorted = Object.values(prodMap).sort((a, b) => b.omzet - a.omzet).slice(0, 10);
+const tbody = document.getElementById("tabelProduk");
+tbody.innerHTML = sorted.map((p, idx) => `
+#${idx + 1}
+${p.nama}${p.kategori}${p.qty}${formatRp(p.omzet)}`).join("");
+}
+function resetFilter() {
+document.getElementById("filterKategori").value = "ALL";
+document.getElementById("filterChannel").value = "ALL";
+document.getElementById("filterBulan").value = "ALL";
+updateDashboard();
+}
+function normalizeRows(rows) {
+return rows
+.filter(r => r.No_Invoice || r.Nama_Produk)
+.map(r => {
+const qty = parseRupiah(r.Qty);
+const harga = parseRupiah(r.Harga_Satuan);
+const omzet = parseRupiah(r.Total_Omzet) || (qty * harga);
+return {
+Tanggal: (r.Tanggal || "").trim(),
+Bulan: getMonthLabel(r.Tanggal),
+No_Invoice: (r.No_Invoice || "").trim(),
+Nama_Produk: (r.Nama_Produk || "").trim(),
+Kategori: (r.Kategori || "").trim(),
+Qty: qty,
+Harga_Satuan: harga,
+Total_Omzet: omzet,
+Sales_Channel: (r.Sales_Channel || "Lainnya").trim()
+};
+});
+}
+function fetchSheetData() {
+const urlNoCache = GOOGLE_SHEET_CSV_URL + "&t=" + Date.now();
+Papa.parse(urlNoCache, {
+download: true,
+header: true,
+skipEmptyLines: true,
+complete: function(results) {
+rawData = normalizeRows(results.data);
+const now = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+document.getElementById("syncStatus").textContent = LIVE • Diperbarui ${now};
+populateFilterOptions(rawData);
+updateDashboard();
+},
+error: function() {
+document.getElementById("syncStatus").textContent = "Gagal memuat CSV • Cek izin publikasi";
+}
+});
+}
+document.getElementById("filterKategori").addEventListener("change", updateDashboard);
+document.getElementById("filterChannel").addEventListener("change", updateDashboard);
+document.getElementById("filterBulan").addEventListener("change", updateDashboard);
+fetchSheetData();
+setInterval(fetchSheetData, 30000);
